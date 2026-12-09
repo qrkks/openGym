@@ -135,7 +135,6 @@ import {
 } from './extended/sheets/ActivityPlanning.jsx'
 import { DayOverrideSchedule, DayOverrideActivityLog } from './extended/sheets/DayOverrideActivities.jsx'
 
-export const dayAssignSheet = openDayAssignSheet
 import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
@@ -144,6 +143,8 @@ import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
 import DailyCheckin from './components/DailyCheckin.jsx'
+
+export const dayAssignSheet = openDayAssignSheet
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -3433,7 +3434,7 @@ function DayOverride({ iso, close }) {
       {missed && <Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button>}
       <Button variant={missed ? 'tinted' : 'primary'} icon="shuffle" onClick={logFreestyle}>{t('Log a freestyle workout')}</Button>
     </div>}
-    <DayOverrideSchedule state={st} iso={iso} today={today} close={close}
+    <DayOverrideSchedule state={st} iso={iso} today={today}
       onOpenScheduledWorkout={() => scheduledWorkoutSheet(iso)}
       onStartScheduledWorkout={() => startScheduledWorkout(iso, close)}
       onScheduleActivity={type => openDatedActivitySheet(iso, type)} />
