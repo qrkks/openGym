@@ -157,6 +157,8 @@ describe('Day sheet Extended sections', () => {
     const weekday = new Date(future + 'T12:00:00').getDay()
     setS({
       queue: null,
+      activities: {},
+      recoverySessions: {},
       sportPlan: { [weekday + ':run']: { on: true, _ts: 1 } },
       datedActivityPlan: { [future + ':recovery:cold']: { on: true, _ts: 1 } },
       scheduledWorkouts: { [future]: { id: 'sw1', name: 'Intervals', ex: [{ id: '0025' }], _ts: 1 } },
@@ -176,6 +178,9 @@ describe('Day sheet Extended sections', () => {
     const today = todayISO()
     setS({
       queue: null,
+      sportPlan: {},
+      datedActivityPlan: {},
+      scheduledWorkouts: {},
       activities: { a1: { d: today, sport: 'run', min: 25, src: 'manual', _ts: 1 } },
       recoverySessions: { r1: { d: today, kind: 'sauna', min: 15, _ts: 1 } },
     })
@@ -189,7 +194,7 @@ describe('Day sheet Extended sections', () => {
 
   it('opens the scheduled-workout editor with its core exercise picker injected', () => {
     const future = daysFromToday(1)
-    setS({ queue: null })
+    setS({ queue: null, sportPlan: {}, datedActivityPlan: {}, scheduledWorkouts: {}, activities: {}, recoverySessions: {} })
     dayOverrideSheet(future)
     const dayHost = renderTop()
     const schedule = [...dayHost.querySelectorAll('button')].find(b => b.textContent.trim() === 'Schedule a one-off workout')
