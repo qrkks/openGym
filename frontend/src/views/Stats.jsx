@@ -14,11 +14,7 @@ import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
 import CardioWeekCard from '../components/CardioWeek.jsx'
-import SportStatistics from '../extended/components/SportStatistics.jsx'
-import RecoveryStatistics from '../extended/components/RecoveryStatistics.jsx'
-import { activityTotals } from '../lib/activities.js'
-import { recoverySessionsOf } from '../lib/recovery-sessions.js'
-import { isInSessionMonth } from '../extended/lib/session-stats-period.js'
+import { useStatsExtension, StatsExtensionPanels } from '../extended/components/StatsExtension.jsx'
 import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import WeightRate from '../components/WeightRate.jsx'
@@ -633,10 +629,7 @@ export default function Stats() {
   const workouts = S.workouts
   // The month overview counts saved sessions, as History does. Progression metrics use countedS.
   const today = todayISO()
-  const recoverySessions = useMemo(() => recoverySessionsOf({ recoverySessions: saved.recoverySessions }), [saved.recoverySessions])
-  const monthWorkouts = saved.workouts.filter(w => isInSessionMonth(workoutDay(w), today)).length
-  const monthSports = activityTotals(saved, today.slice(0, 7) + '-01', today).n
-  const monthRecovery = recoverySessions.filter(r => isInSessionMonth(r.d, today)).length
+  const { recoverySessions, monthWorkouts, monthSports, monthRecovery } = useStatsExtension(saved, today)
   const monthStats = [
     { label: 'Strength training', icon: 'dumbbell', count: monthWorkouts, open: () => nav('/history?filter=strength&period=month') },
     { label: 'Sport', icon: 'figureRun', count: monthSports, open: () => openMonthDetail('sport-statistics') },
@@ -979,10 +972,8 @@ export default function Stats() {
     {on('health') && <DailyFormCard S={S} />}
     {/* Cardio minutes a week, with a goal if you set one (D#84). */}
     {workouts.length > 0 && <CardioWeekCard S={S} />}
-    <SportStatistics key={'sport-' + (monthDetail['sport-statistics'] || 0)} activities={S.activities} weekStart={S.weekStart}
-      initialPeriod={monthDetail['sport-statistics'] ? 'month' : 'all'} />
-    <RecoveryStatistics key={'recovery-' + (monthDetail['recovery-statistics'] || 0)} sessions={recoverySessions} weekStart={S.weekStart}
-      initialPeriod={monthDetail['recovery-statistics'] ? 'month' : 'all'} />
+    <StatsExtensionPanels activities={S.activities} recoverySessions={recoverySessions}
+      weekStart={S.weekStart} monthDetail={monthDetail} />
 
     <div className="card">
       <SeasonDeco spot="stats-heatmap" />
