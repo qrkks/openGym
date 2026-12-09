@@ -12,7 +12,6 @@ import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack } from './lib/gym-inventory.js'
 import { autoGymHere } from './lib/gym-auto.js'
-import { withDayApart } from './lib/day-sessions.js'
 import { isoRun } from './lib/bidi.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.js'
@@ -127,17 +126,17 @@ import ShareWorkout from './components/ShareWorkout.jsx'
 import { streakInfo } from './lib/streak.js'
 import { streakWeeks } from './lib/streak-explain.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
-import { recoveryDays, recoveryOn, RECOVERY_KINDS, RECOVERY_ICON, RECOVERY_LABEL } from './lib/recovery-sessions.js'
+import { recoveryDays, recoveryOn, RECOVERY_ICON, RECOVERY_LABEL } from './lib/recovery-sessions.js'
 import { recoverySheet, RecoveryRow } from './components/RecoverySheet.jsx'
-import { activityDays, activitiesOn, SPORT_ICON, SPORT_LABEL, SPORTS } from './lib/activities.js'
+import { activityDays, activitiesOn, SPORT_ICON, SPORT_LABEL } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
-import { sportsOnWeekday, withPlannedSport } from './extended/lib/sport-plan.js'
-import { datedActivitiesOn, plannedSportsOn, withDatedActivity } from './extended/lib/dated-activity-plan.js'
-import { scheduledWorkoutOf, completedScheduledWorkout, withScheduledWorkout } from './extended/lib/scheduled-workouts.js'
+import { datedActivitiesOn, plannedSportsOn } from './extended/lib/dated-activity-plan.js'
+import { scheduledWorkoutOf, completedScheduledWorkout } from './extended/lib/scheduled-workouts.js'
+import { DayAssign, DayNote, DatedActivityPlan, ScheduledWorkout } from './extended/sheets/ActivityPlanning.jsx'
 import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
-import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, withDayNote } from './lib/day-notes.js'
+import { DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay } from './lib/day-notes.js'
 import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
@@ -3499,196 +3498,12 @@ function DayOverride({ iso, close }) {
 }
 export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
 
-const DATED_ACTIVITY_OPTIONS = {
-  sport: { title: 'Schedule sport', kinds: SPORTS, labels: SPORT_LABEL, icons: SPORT_ICON },
-  recovery: { title: 'Schedule recovery', kinds: RECOVERY_KINDS, labels: RECOVERY_LABEL, icons: RECOVERY_ICON },
-}
-
-function DatedActivityPlan({ iso, type, close }) {
-  const { title, kinds, labels, icons } = DATED_ACTIVITY_OPTIONS[type]
-  const [initial] = useState(() => datedActivitiesOn(S(), iso, type))
-  const [selected, setSelected] = useState(initial)
-  const toggle = kind => setSelected(list => list.includes(kind) ? list.filter(x => x !== kind) : [...list, kind])
-  const save = () => {
-    if (iso < todayISO()) { close(); return }
-    const changes = kinds.filter(kind => selected.includes(kind) !== initial.includes(kind))
-    if (changes.length) update(s => {
-      s.datedActivityPlan = changes.reduce((plan, kind) =>
-        withDatedActivity(plan, iso, type, kind, selected.includes(kind)), s.datedActivityPlan)
-    })
-    close()
-    if (changes.length) toast(t('Saved'))
-  }
-  return <>
-    <h3>{t(title)}</h3>
-    <div className="small muted" style={{ marginBottom: 12 }}>{fmtDate(iso, true, true)}</div>
-    <div className="chips rec-kinds" role="group" aria-label={t(title)} style={{ marginBottom: 16, flexWrap: 'wrap' }}>
-      {kinds.map(kind => {
-        const on = selected.includes(kind)
-        return <button key={kind} type="button" aria-pressed={on} onClick={() => toggle(kind)}
-          className={'chip nocap ichip' + (on ? ' on' : '')}><Icon name={icons[kind]} />{t(labels[kind])}</button>
-      })}
-    </div>
-    <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
-  </>
-}
 const datedActivitySheet = (iso, type) => ui().openSheet(close => <DatedActivityPlan iso={iso} type={type} close={close} />)
 
-function ScheduledWorkout({ iso, close }) {
-  const st = useStore(s => s.S)
-  const planned = scheduledWorkoutOf(st, iso)
-  const [id] = useState(() => planned?.id || uid())
-  const [initialStamp] = useState(() => planned?._ts)
-  const [name, setName] = useState(() => planned?.name || t('One-off workout'))
-  const [exercises, setExercises] = useState(() => planned?.ex || [])
-  const canEdit = iso >= todayISO() && !completedScheduledWorkout(st, planned) && st.active?.scheduledWorkoutId !== id
-  const editExercise = (ex, index = exercises.length) => {
-    const existing = exercises[index]
-    exConfigSheet(ex, existing, cfg => {
-      setExercises(list => {
-        const next = [...list]
-        next[index] = { ...cfg, id: ex.id }
-        return next
-      })
-    }, existing ? () => setExercises(list => list.filter((_, i) => i !== index)) : null,
-    null, null, null, existing ? t('Save') : t('Add exercise'), { freestyle: 'add' })
-  }
-  const save = value => {
-    const latest = S()
-    const current = scheduledWorkoutOf(latest, iso)
-    if (iso < todayISO() || latest.active?.scheduledWorkoutId === id || completedScheduledWorkout(latest, current)) return
-    if ((current && current.id !== id) || current?._ts !== initialStamp) {
-      close()
-      toast(t('The scheduled workout is no longer available.'))
-      return
-    }
-    update(s => { s.scheduledWorkouts = withScheduledWorkout(s.scheduledWorkouts, iso, value) })
-    close()
-    toast(t(value ? 'Saved' : 'Removed'))
-  }
-  const addExercise = () => exercisePicker((ex, quick) => {
-    if (!quick) { editExercise(ex); return }
-    const config = pickedExerciseConfig(ex.id, undefined, S())
-    setExercises(list => [...list, { ...config, id: ex.id }])
-    toast(t('“{0}” added to {1}', exerciseNameText(ex), name || t('One-off workout')))
-  })
-  return <>
-    <h3>{t(planned ? 'One-off workout' : 'Schedule a one-off workout')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{fmtDate(iso, true, true)}</div>
-    {canEdit ? <TextField aria-label={t('Name')} value={name} maxLength={80} onChange={e => setName(e.target.value)} />
-      : <div className="tt">{name}</div>}
-    <div className="list" style={{ marginBlock: 12 }}>
-      {exercises.map((cfg, i) => {
-        const ex = exOr(cfg.id)
-        const view = exView(st, cfg.id)
-        return <Row key={i} icon="dumbbell" title={exerciseNameFor(ex)}
-          subtitle={exLine(viewTarget(st, cfg.id, cfg), view.unit, speedUnitOf(view))}
-          accessory={canEdit ? 'chevron' : undefined} onClick={canEdit ? () => editExercise(ex, i) : undefined} />
-      })}
-    </div>
-    {canEdit && <div className="list">
-      <Button icon="plus" onClick={addExercise}>{t('Add exercise')}</Button>
-      <Button variant="primary" disabled={!exercises.length}
-        onClick={() => save({ id, name: name.trim() || t('One-off workout'), ex: exercises })}>{t('Save')}</Button>
-      {planned && <Button variant="ghost" icon="trash" onClick={() => confirmSheet({
-        title: t('Remove scheduled workout?'), confirmText: t('Remove'), danger: true, onConfirm: () => save(null),
-      })}>{t('Remove')}</Button>}
-    </div>}
-  </>
-}
 const scheduledWorkoutSheet = iso => ui().openSheet(close => <ScheduledWorkout iso={iso} close={close} />)
 
-// Why a day went without training (#261): one quick pick, a line of text, or both. Saving an
-// empty note takes it away (a stamped clear, lib/day-notes.js withDayNote), and so does Remove.
-function DayNote({ iso, close }) {
-  const noteRef = useRef(null)
-  const onNoteFocus = useSheetKeyboard(noteRef)
-  const st = useStore(s => s.S)
-  const had = dayNoteOf(st, iso)
-  const [tag, setTag] = useState(had?.tag || null)
-  const [text, setText] = useState(had?.text || '')
-  const write = v => {
-    update(s => { s.dayNotes = withDayNote(s.dayNotes, iso, v) })
-    close()
-  }
-  const save = () => {
-    const clean = text.trim().slice(0, NOTE_MAX)
-    if (!tag && !clean && !had) { close(); return }
-    write({ tag, text: clean })
-    toast(tag || clean ? t('Noted. See you next session!') : t('Note removed'))
-  }
-  const remove = () => { write(null); toast(t('Note removed')) }
-  return <>
-    <h3>{fmtDate(iso, true)}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Life happens. Leave yourself a note, and the missed-day nudge lets this one go.')}</div>
-    <div className="chips" style={{ margin: '0 0 12px' }}>
-      {DAY_NOTE_TAGS.map(k => <button key={k} className={'chip nocap ichip' + (tag === k ? ' on' : '')} aria-pressed={tag === k}
-        onClick={() => setTag(tag === k ? null : k)}><Icon name={DAY_NOTE_ICON[k]} />{t(DAY_NOTE_LABEL[k])}</button>)}
-    </div>
-    <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
-      placeholder={t('Anything else? (optional)')}
-      onFocus={onNoteFocus} onChange={e => setText(e.target.value)} />
-    <div style={{ height: 18 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
-    {had && <><div style={{ height: 10 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove note')}</Button></>}
-  </>
-}
 export const dayNoteSheet = iso => ui().openSheet(close => <DayNote iso={iso} close={close} />)
 
-// Plan → Schedule → a weekday. One sheet for the whole day: tap routines to put them on it or
-// take them off (two or more make a combined day, docs/dev/COMBINE_ROUTINES.md), in the order
-// tapped, which is the order the session runs them; "Rest day" clears it. The sheet stays open
-// for a second pick, so "Done" closes it. The weekday never stores [] (the key goes instead).
-function DayAssign({ day, close }) {
-  const st = useStore(s => s.S)
-  const cur = [].concat(st.week[day] || [])
-  const sports = sportsOnWeekday(st, day)
-  const toggleSport = sport => update(s => {
-    s.sportPlan = withPlannedSport(s.sportPlan, day, sport, !sportsOnWeekday(s, day).includes(sport))
-  })
-  const toggle = id => update(s => {
-    const ids = [].concat(s.week[day] || [])
-    const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
-    if (next.length) s.week[day] = next; else delete s.week[day]
-  })
-  const rest = () => { update(s => { delete s.week[day] }); close() }
-  return <>
-    <h3 style={{ marginBottom: 2 }}>{t(DAYN[day])}</h3>
-    <h4 className="sec">{t('Strength training')}</h4>
-    <div className="list menu-list">
-      <div className="item menu-item" aria-pressed={!cur.length} {...tappable(rest)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('No strength training')}</div></div><span className={'menu-on' + (!cur.length ? ' is-on' : '')}><Icon name="check" /></span></div>
-      {st.routines.map(r => {
-        const on = cur.includes(r.id)
-        return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
-        </div>
-      })}
-    </div>
-    {/* Two or more on one day (#908): one combined session, or each its own session with its own
-        Start on Home (a run in the morning, the ankle work at night). */}
-    {cur.length > 1 && <div style={{ marginTop: 14 }}>
-      <div className="small muted" style={{ marginBottom: 6 }}>{t('Train them')}</div>
-      <Segmented value={st.weekApart?.[day] === true ? 'apart' : 'together'}
-        onChange={v => update(s => { s.weekApart = withDayApart(s.weekApart, day, v === 'apart') })}
-        options={[{ value: 'together', label: t('Together') }, { value: 'apart', label: t('Separately') }]} />
-      <div className="small dim" style={{ marginTop: 6 }}>
-        {st.weekApart?.[day] === true ? t('Each one is its own workout, with its own Start on Home.') : t('One workout, one after the other.')}
-      </div>
-    </div>}
-    <h4 className="sec" id="day-assign-sports">{t('Sport')}</h4>
-    <div className="chips rec-kinds" role="group" aria-labelledby="day-assign-sports" style={{ flexWrap: 'wrap' }}>
-      {SPORTS.map(sport => {
-        const on = sports.includes(sport)
-        return <button key={sport} type="button" className={'chip nocap ichip' + (on ? ' on' : '')}
-          aria-pressed={on} onClick={() => toggleSport(sport)}><Icon name={SPORT_ICON[sport]} />{t(SPORT_LABEL[sport])}</button>
-      })}
-    </div>
-    <div style={{ height: 12 }} />
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
-  </>
-}
 export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day} close={close} />)
 
 /* ============================ workout detail ============================ */
