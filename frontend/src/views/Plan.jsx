@@ -306,21 +306,21 @@ function Schedule({ S, update, nav, mode }) {
   // One weekday: what is on it at a glance, and a tap to change it (dayAssignSheet picks one
   // routine, several for a combined day, or a rest day).
   const dayRow = (d, rs = dayRoutines(d)) => {
-    const sportInfo = planDaySportInfo(S, d, iso, loggedSports)
     const date = new Date(weekStart)
     date.setDate(weekStart.getDate() + weekDayOffset(d, ws))
     const iso = isoOf(date)
+    const sportInfo = planDaySportInfo(S, d, iso, loggedSports)
     const title = rs.length ? deriveSessionName(rs.map(r => r.name)) : sportInfo.title
     const strengthDone = rs.length > 0 && rs.every(r => loggedRoutines.has(iso + ':' + r.id))
     const withStatus = (name, done) => done ? name + ' · ' + t('Done') : name
-    const label = [t(DAYN[d]), ...(strengthDone || (sports.length && rs.length) ? [withStatus(title, strengthDone)] : []),
-      ...items.map(({ name, done }) => withStatus(name, done))].join(', ')
+    const label = [t(DAYN[d]), ...(strengthDone || (sportInfo.hasSports && rs.length) ? [withStatus(title, strengthDone)] : []),
+      ...sportInfo.items.map(({ name, done }) => withStatus(name, done))].join(', ')
     return <div key={d} className="item plan-day" data-day={d} aria-label={label} {...tappable(() => dayAssignSheet(d))}>
       <span className={'plan-day-n' + (d === todayDow ? ' today' : '')} aria-hidden="true">{t(DAYS[d])}</span>
       <span className={'lrow-i' + (rs.length || sportInfo.hasSports ? '' : ' rest')}><Icon name={rs.length ? glyphOf(rs[0].emoji) : sportInfo.icon} /></span>
       <div className="grow">
         <div className="tt">{title}</div>
-        {rs.length > 0 || !sports.length ? <div className="ss">{rs.length === 1 ? exCount(rs[0].ex.length) : rs.length ? routineCount(rs.length) : t('Tap to plan something')}</div> : null}
+        {rs.length > 0 || !sportInfo.hasSports ? <div className="ss">{rs.length === 1 ? exCount(rs[0].ex.length) : rs.length ? routineCount(rs.length) : t('Tap to plan something')}</div> : null}
         {sportInfo.items.length > 0 && <PlanSportItems items={sportInfo.items} />}
       </div>
       {strengthDone && <span className="tag" style={{ color: 'var(--green)' }}>{t('Done')}</span>}
