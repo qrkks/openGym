@@ -9,7 +9,7 @@ The rule is to keep these points small and explicit: upstream-facing files shoul
 | Upstream path | Current coupling | Intended boundary |
 | --- | --- | --- |
 | `frontend/src/sheets.jsx` | Hosts the core day-override sheet, calendar, and workout-start flow. It still reads some dated-plan data for the calendar and scheduled-workout lifecycle. | Keep the day sheet as the host; delegate Extended rows and feature-owned sheet openers to `frontend/src/extended/sheets/`. Extract the remaining calendar/start integrations separately. |
-| `frontend/src/views/Home.jsx` | Mounts the Extended home calendar and reads sport/recovery plans and activity summaries. | One Home extension component or slot; keep core workout planning independent. |
+| `frontend/src/views/Home.jsx` | Uses a small Extended view model and mounts dedicated calendar, today-row, quick-action, and sport-summary adapters. It retains only core workout/navigation callbacks and the one boolean needed for the strength-day label. | Keep this as the Home host; sport/recovery derivation and rendering stay under `frontend/src/extended/components/HomeExtension.jsx`. |
 | `frontend/src/views/Plan.jsx` | Displays sport assignments alongside weekday routines. | A small Plan extension adapter for the sport-planning row. |
 | `frontend/src/views/Stats.jsx` | Embeds sport and recovery statistics and reads their date-period helpers. | A Stats extension component with a narrow input contract. |
 | `frontend/src/views/History.jsx` | Merges workouts, day notes, activities, and recovery sessions into one chronological list. | An explicit history-row provider/adapter rather than feature-specific imports in the core view. |
