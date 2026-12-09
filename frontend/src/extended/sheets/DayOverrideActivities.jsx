@@ -1,4 +1,6 @@
 import { t } from '../../lib/i18n.js'
+import { exCount } from '../../lib/format.js'
+import { tappable } from '../../lib/use-sheet-keyboard.js'
 import { activitiesOn, SPORT_ICON, SPORT_LABEL } from '../../lib/activities.js'
 import { recoveryOn, RECOVERY_ICON, RECOVERY_LABEL } from '../../lib/recovery-sessions.js'
 import { datedActivitiesOn, plannedSportsOn } from '../lib/dated-activity-plan.js'
@@ -12,13 +14,13 @@ import Icon from '../../components/Icon.jsx'
 // and recovery rows that appear inside it. Actions that cross back into the core sheet
 // (starting a one-off workout) are supplied by the host rather than imported here.
 export function DayOverrideSchedule({
-  state, iso, today, close, onOpenScheduledWorkout, onStartScheduledWorkout, onScheduleActivity,
+  state, iso, today, onOpenScheduledWorkout, onStartScheduledWorkout, onScheduleActivity,
 }) {
   const scheduled = scheduledWorkoutOf(state, iso)
   const scheduledDone = completedScheduledWorkout(state, scheduled)
   return <>
     {(scheduled || iso >= today) && <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
-      {scheduled && <Row icon="dumbbell" title={scheduled.name} subtitle={t('{0}', scheduled.ex.length)}
+      {scheduled && <Row icon="dumbbell" title={scheduled.name} subtitle={exCount(scheduled.ex.length)}
         accessory="chevron" value={scheduledDone ? t('Done') : undefined} onClick={onOpenScheduledWorkout} />}
       {!scheduled && <Button variant="tinted" icon="plus" onClick={onOpenScheduledWorkout}>{t('Schedule a one-off workout')}</Button>}
       {scheduled && !scheduledDone && iso === today && <Button icon="play" variant="tinted"
