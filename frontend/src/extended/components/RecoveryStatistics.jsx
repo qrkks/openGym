@@ -1,11 +1,11 @@
 import { useId, useMemo, useState } from 'react'
-import { fmtDur, fmtNum, todayISO, weekStartOf } from '../lib/format.js'
-import { t, tn } from '../lib/i18n.js'
-import { RECOVERY_KINDS, RECOVERY_ICON, RECOVERY_LABEL } from '../lib/recovery-sessions.js'
+import { fmtDur, fmtNum, todayISO, weekStartOf } from '../../lib/format.js'
+import { t, tn } from '../../lib/i18n.js'
+import { RECOVERY_KINDS, RECOVERY_ICON, RECOVERY_LABEL } from '../../lib/recovery-sessions.js'
 import { recoveryStatistics } from '../lib/recovery-statistics.js'
-import { RecoveryRow } from './RecoverySheet.jsx'
+import { RecoveryRow } from '../../components/RecoverySheet.jsx'
 import SessionStatsPeriod from './SessionStatsPeriod.jsx'
-import { Button, Row, SelectRow } from './ui.jsx'
+import { Button, Row, SelectRow } from '../../components/ui.jsx'
 import './sport-statistics.css'
 
 const HISTORY_PAGE = 10

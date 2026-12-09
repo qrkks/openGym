@@ -37,7 +37,7 @@ import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
 import { activitiesOf, SPORT_ICON, SPORT_LABEL } from '../lib/activities.js'
-import { sportsOnWeekday } from '../lib/sport-plan.js'
+import { sportsOnWeekday } from '../extended/lib/sport-plan.js'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it

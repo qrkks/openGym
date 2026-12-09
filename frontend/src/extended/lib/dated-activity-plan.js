@@ -1,5 +1,5 @@
-import { SPORTS } from './activities.js'
-import { RECOVERY_KINDS } from './recovery-sessions.js'
+import { SPORTS } from '../../lib/activities.js'
+import { RECOVERY_KINDS } from '../../lib/recovery-sessions.js'
 import { sportsOnWeekday } from './sport-plan.js'
 
 const keyOf = (iso, type, kind) => iso + ':' + type + ':' + kind

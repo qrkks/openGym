@@ -1,4 +1,4 @@
-import { RECOVERY_KINDS } from './recovery-sessions.js'
+import { RECOVERY_KINDS } from '../../lib/recovery-sessions.js'
 import { sessionStatsRange } from './session-stats-period.js'
 
 export function recoveryStatistics(saved, { period, today, from, to, kind, weekStart }) {

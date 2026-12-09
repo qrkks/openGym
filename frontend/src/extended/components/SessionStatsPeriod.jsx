@@ -1,6 +1,6 @@
-import { t } from '../lib/i18n.js'
-import DateField from './DateField.jsx'
-import { Row, SelectRow } from './ui.jsx'
+import { t } from '../../lib/i18n.js'
+import DateField from '../../components/DateField.jsx'
+import { Row, SelectRow } from '../../components/ui.jsx'
 
 const PERIODS = { all: 'All dates', week: 'This week', month: 'This month', year: 'This year', custom: 'Custom' }
 

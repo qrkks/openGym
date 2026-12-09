@@ -1,4 +1,4 @@
-import { SPORTS } from './activities.js'
+import { SPORTS } from '../../lib/activities.js'
 
 const planKey = (day, sport) => day + ':' + sport
 

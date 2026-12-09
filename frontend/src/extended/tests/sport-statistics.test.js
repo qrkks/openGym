@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sportProgress, sportStatistics, sportTrend } from './sport-statistics.js'
-import { activitiesOf } from './activities.js'
+import { sportProgress, sportStatistics, sportTrend } from '../lib/sport-statistics.js'
+import { activitiesOf } from '../../lib/activities.js'
 
 const today = '2026-03-04'
 const S = {

@@ -1,10 +1,10 @@
 import { useId, useMemo, useState } from 'react'
-import { SPORTS, SPORT_ICON, SPORT_LABEL, activitiesOf, activityName } from '../lib/activities.js'
-import { MONTHS, fmtDate, fmtDateRange, fmtDur, fmtNum, todayISO, weekStartOf } from '../lib/format.js'
-import { t, tn } from '../lib/i18n.js'
+import { SPORTS, SPORT_ICON, SPORT_LABEL, activitiesOf, activityName } from '../../lib/activities.js'
+import { MONTHS, fmtDate, fmtDateRange, fmtDur, fmtNum, todayISO, weekStartOf } from '../../lib/format.js'
+import { t, tn } from '../../lib/i18n.js'
 import { sportProgress, sportStatistics, sportTrend } from '../lib/sport-statistics.js'
 import SessionStatsPeriod from './SessionStatsPeriod.jsx'
-import { Button, Row, Segmented, SelectRow } from './ui.jsx'
+import { Button, Row, Segmented, SelectRow } from '../../components/ui.jsx'
 import './sport-statistics.css'
 
 const TREND_PAGE = 6

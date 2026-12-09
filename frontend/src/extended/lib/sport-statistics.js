@@ -1,5 +1,5 @@
-import { activitiesOf, activityTotals } from './activities.js'
-import { isoOf, weekKey } from './format.js'
+import { activitiesOf, activityTotals } from '../../lib/activities.js'
+import { isoOf, weekKey } from '../../lib/format.js'
 import { sessionStatsRange } from './session-stats-period.js'
 
 const previousWeek = key => {
