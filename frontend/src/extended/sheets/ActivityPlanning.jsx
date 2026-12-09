@@ -55,7 +55,7 @@ export function DatedActivityPlan({ iso, type, close }) {
     <Button variant="primary" icon="check" onClick={save}>{t('Save')}</Button>
   </>
 }
-export function ScheduledWorkout({ iso, close }) {
+export function ScheduledWorkout({ iso, close, openExerciseConfig, openExercisePicker, openConfirm }) {
   const st = useStore(s => s.S)
   const planned = scheduledWorkoutOf(st, iso)
   const [id] = useState(() => planned?.id || uid())
@@ -65,7 +65,7 @@ export function ScheduledWorkout({ iso, close }) {
   const canEdit = iso >= todayISO() && !completedScheduledWorkout(st, planned) && st.active?.scheduledWorkoutId !== id
   const editExercise = (ex, index = exercises.length) => {
     const existing = exercises[index]
-    exConfigSheet(ex, existing, cfg => {
+    openExerciseConfig(ex, existing, cfg => {
       setExercises(list => {
         const next = [...list]
         next[index] = { ...cfg, id: ex.id }
@@ -87,7 +87,7 @@ export function ScheduledWorkout({ iso, close }) {
     close()
     toast(t(value ? 'Saved' : 'Removed'))
   }
-  const addExercise = () => exercisePicker((ex, quick) => {
+  const addExercise = () => openExercisePicker((ex, quick) => {
     if (!quick) { editExercise(ex); return }
     const config = pickedExerciseConfig(ex.id, undefined, S())
     setExercises(list => [...list, { ...config, id: ex.id }])
@@ -111,7 +111,7 @@ export function ScheduledWorkout({ iso, close }) {
       <Button icon="plus" onClick={addExercise}>{t('Add exercise')}</Button>
       <Button variant="primary" disabled={!exercises.length}
         onClick={() => save({ id, name: name.trim() || t('One-off workout'), ex: exercises })}>{t('Save')}</Button>
-      {planned && <Button variant="ghost" icon="trash" onClick={() => confirmSheet({
+      {planned && <Button variant="ghost" icon="trash" onClick={() => openConfirm({
         title: t('Remove scheduled workout?'), confirmText: t('Remove'), danger: true, onConfirm: () => save(null),
       })}>{t('Remove')}</Button>}
     </div>}
@@ -206,3 +206,16 @@ export function DayAssign({ day, close }) {
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>
 }
+
+
+// Sheet openers stay with the feature that owns these sheets. Core callers import the
+// stable entry points, while ScheduledWorkout receives its core exercise-picker services
+// explicitly (no reverse import from Extended into the monolithic core sheet module).
+export const openDayAssignSheet = day =>
+  useUI.getState().openSheet(close => <DayAssign day={day} close={close} />)
+
+export const openDatedActivitySheet = (iso, type) =>
+  useUI.getState().openSheet(close => <DatedActivityPlan iso={iso} type={type} close={close} />)
+
+export const openScheduledWorkoutSheet = (iso, services) =>
+  useUI.getState().openSheet(close => <ScheduledWorkout iso={iso} close={close} {...services} />)
