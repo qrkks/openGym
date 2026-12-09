@@ -10,9 +10,9 @@ The rule is to keep these points small and explicit: upstream-facing files shoul
 | --- | --- | --- |
 | `frontend/src/sheets.jsx` | Hosts the core day-override sheet, calendar, and workout-start flow. It still reads some dated-plan data for the calendar and scheduled-workout lifecycle. | Keep the day sheet as the host; delegate Extended rows and feature-owned sheet openers to `frontend/src/extended/sheets/`. Extract the remaining calendar/start integrations separately. |
 | `frontend/src/views/Home.jsx` | Uses a small Extended view model and mounts dedicated calendar, today-row, quick-action, and sport-summary adapters. It retains only core workout/navigation callbacks and the one boolean needed for the strength-day label. | Keep this as the Home host; sport/recovery derivation and rendering stay under `frontend/src/extended/components/HomeExtension.jsx`. |
-| `frontend/src/views/Plan.jsx` | Displays sport assignments alongside weekday routines. | A small Plan extension adapter for the sport-planning row. |
-| `frontend/src/views/Stats.jsx` | Embeds sport and recovery statistics and reads their date-period helpers. | A Stats extension component with a narrow input contract. |
-| `frontend/src/views/History.jsx` | Merges workouts, day notes, activities, and recovery sessions into one chronological list. | An explicit history-row provider/adapter rather than feature-specific imports in the core view. |
+| `frontend/src/views/Plan.jsx` | Calls a narrow Extended adapter for the sport schedule's logged-day lookup, weekday summary, icon, and row rendering. | Keep strength routines and the schedule host in Plan; keep sport-specific derivation and display in `frontend/src/extended/components/PlanExtension.jsx`. |
+| `frontend/src/views/Stats.jsx` | Uses an Extended hook for sport/recovery month totals and passes a compact view model to the statistics panels. | Keep the main strength statistics in Stats; keep sport/recovery aggregation and panels in `frontend/src/extended/components/StatsExtension.jsx`. |
+| `frontend/src/views/History.jsx` | Consumes the shared timeline and Extended adapters for sport/recovery actions, filters, and rows. | Keep pagination and generic history filtering in History; keep cross-feature row aggregation and sport/recovery UI in `frontend/src/extended/lib/history-rows.js` and `frontend/src/extended/components/HistoryExtension.jsx`. |
 
 ## State and sync integration — deliberately deferred
 
