@@ -4,13 +4,14 @@ import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
 import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { historyRows, HistoryRecoveryAction, HistoryLogActions, HistorySportFilter, HistoryExtendedRow, HistoryEmptyRecoveryAction } from '../extended/components/HistoryExtension.jsx'
-export { historyRows }
 import { Segmented, SelectRow } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { todayISO } from '../lib/format.js'
 import { isInSessionMonth } from '../lib/session-stats-period.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
+
+export { historyRows }
 
 // The list grows as it is scrolled: the first PAGE rows, then PAGE more whenever its end comes
 // within a screen or so. A 400-workout history rendered every row (some 1500 components) on each
@@ -68,7 +69,7 @@ export default function History() {
     {filter === 'sport' && <HistorySportFilter value={sport} onChange={setSport} />}
     {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w
       ? <WorkoutRow key={r.w.id} w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
-      : r.rec || r.act ? <HistoryExtendedRow row={r} />
+      : r.rec || r.act ? <HistoryExtendedRow key={r.rec ? 'rec-' + r.rec.id : 'act-' + r.act.id} row={r} />
       : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}</div>
       {more && <div ref={end} aria-hidden="true" style={{ height: 1 }} />}</>
       : <EmptyState icon="history" text={t('No records in this view')}>
