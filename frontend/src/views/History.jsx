@@ -3,31 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
 import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
-import { Button, Segmented, SelectRow } from '../components/ui.jsx'
+import { historyRows, HistoryRecoveryAction, HistoryLogActions, HistorySportFilter, HistoryExtendedRow, HistoryEmptyRecoveryAction } from '../extended/components/HistoryExtension.jsx'
+export { historyRows }
+import { Segmented, SelectRow } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { dayNoteOf } from '../lib/day-notes.js'
 import { todayISO } from '../lib/format.js'
-import { workoutDay } from '../lib/history.js'
 import { isInSessionMonth } from '../lib/session-stats-period.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
-import { recoverySessionsOf } from '../lib/recovery-sessions.js'
-import { recoverySheet, RecoveryRow } from '../components/RecoverySheet.jsx'
-import { activitiesOf, SPORTS, SPORT_LABEL } from '../lib/activities.js'
-import { activitySheet, ActivityRow } from '../components/ActivitySheet.jsx'
-
-// Newest first: every workout, and in between them the days off you left a note on (#261) and the
-// recovery sessions (sauna, ice bath, lib/recovery-sessions.js). A note on a day that has a workout
-// too stays in the day sheet; the workout speaks for that day. A recovery session is always its own row,
-// and so is an activity (a run, a match: lib/activities.js).
-export function historyRows(S) {
-  const workouts = (S.workouts || []).map(w => ({ d: workoutDay(w) || '', w }))
-  const trained = new Set(workouts.map(r => r.d))
-  const notes = Object.keys(S.dayNotes || {}).filter(d => !trained.has(d)).map(d => ({ d, note: dayNoteOf(S, d) })).filter(x => x.note)
-  const rows = [...workouts, ...notes, ...recoverySessionsOf(S).map(r => ({ d: r.d, rec: r })), ...activitiesOf(S).map(a => ({ d: a.d, act: a }))]
-  // Stable, so workouts keep the order they are stored in (by day, then start) within a day.
-  return rows.map((r, i) => [r, i]).sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1])).map(([r]) => r)
-}
 
 // The list grows as it is scrolled: the first PAGE rows, then PAGE more whenever its end comes
 // within a screen or so. A 400-workout history rendered every row (some 1500 components) on each
@@ -71,12 +54,9 @@ export default function History() {
         {(filter !== 'strength' || period !== 'month') && <> {'·'} {tn('{0} sport session total', '{0} sport sessions total', sportTotal)}</>}
       </div></div>
       {/* A sauna, an ice bath (components/RecoverySheet.jsx): logged from here, listed below with the workouts. */}
-      {all.length > 0 && <button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')} style={{ marginInlineEnd: 8 }}><Icon name="sparkles" /></button>}
+      <HistoryRecoveryAction visible={all.length > 0} />
       {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>
-    <div className="history-log-actions">
-      <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet}>{t('Log a past workout')}</Button>
-      <Button icon="plus" onClick={() => activitySheet()}>{t('Log an activity')}</Button>
-    </div>
+    <HistoryLogActions onLogWorkout={logPastWorkoutSheet} />
     {all.length > 0 && <Segmented className="history-filter" of={t('History')} value={filter} onChange={setFilter}
       options={[
         { value: 'all', label: t('All') },
@@ -85,16 +65,14 @@ export default function History() {
       ]} />}
     {(filter === 'strength' || period === 'month') && <SelectRow title={t('Period')} value={period} onChange={setPeriod}
       options={[{ value: 'all', label: t('All dates') }, { value: 'month', label: t('This month') }]} />}
-    {filter === 'sport' && <SelectRow title={t('Sport')} value={sport} onChange={setSport}
-      options={[{ value: '', label: t('All sports') }, ...SPORTS.map(s => ({ value: s, label: t(SPORT_LABEL[s]) }))]} />}
+    {filter === 'sport' && <HistorySportFilter value={sport} onChange={setSport} />}
     {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w
       ? <WorkoutRow key={r.w.id} w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
-      : r.rec ? <RecoveryRow key={'rec-' + r.rec.id} r={r.rec} />
-      : r.act ? <ActivityRow key={'act-' + r.act.id} a={r.act} />
+      : r.rec || r.act ? <HistoryExtendedRow row={r} />
       : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}</div>
       {more && <div ref={end} aria-hidden="true" style={{ height: 1 }} />}</>
       : <EmptyState icon="history" text={t('No records in this view')}>
-        {!all.length && <Button variant="ghost" icon="sparkles" onClick={() => recoverySheet()}>{t('Log recovery')}</Button>}
+        <HistoryEmptyRecoveryAction visible={!all.length} />
       </EmptyState>}
   </>
 }
