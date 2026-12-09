@@ -69,7 +69,7 @@ export default function Home() {
   // first session done when its next one is today's too, leaves the row offering what is still
   // to do, as Start and the progress row already do. A queue session is never "covered" by an
   // earlier workout: the queue only names one it does not count as done yet.
-  const loggedToday = S.workouts.filter(w => w.d === todayKey && (!scheduled || w.scheduledWorkoutId !== scheduled.id))
+  const loggedToday = S.workouts.filter(w => w.d === todayKey && (!homeExtension.scheduled || w.scheduledWorkoutId !== homeExtension.scheduled.id))
   const queueIds = queueOf(S)?.ids || []
   const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
