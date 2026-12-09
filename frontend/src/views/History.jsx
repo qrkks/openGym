@@ -8,7 +8,7 @@ import { Segmented, SelectRow } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { todayISO } from '../lib/format.js'
-import { isInSessionMonth } from '../lib/session-stats-period.js'
+import { isInSessionMonth } from '../extended/lib/session-stats-period.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
 
 export { historyRows }
