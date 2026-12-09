@@ -7,7 +7,7 @@ import Icon from '../../components/Icon.jsx'
 import HomeCalendar from './HomeCalendar.jsx'
 import { activitiesOf, activityName, SPORT_ICON, SPORT_LABEL } from '../../lib/activities.js'
 import { activitySheet } from '../../components/ActivitySheet.jsx'
-import { datedActivitiesOn } from '../lib/dated-activity-plan.js'
+import { datedActivitiesOn, plannedSportsOn } from '../lib/dated-activity-plan.js'
 import { recoverySheet } from '../../components/RecoverySheet.jsx'
 import { recoveryOn, RECOVERY_ICON, RECOVERY_LABEL } from '../../lib/recovery-sessions.js'
 import { sportProgress } from '../lib/sport-statistics.js'
@@ -20,7 +20,8 @@ export function useHomeExtension(state, today, weekday, weekStart) {
   const scheduledDone = completedScheduledWorkout(state, scheduled)
   const activities = useMemo(() => activitiesOf({ activities: state.activities }), [state.activities])
   const activitiesToday = activities.filter(a => a.d === today)
-  const pendingSports = datedSportsForHome(state, today, weekday, activitiesToday)
+  const pendingSports = plannedSportsOn(state, today, weekday).filter(sport =>
+    !activitiesToday.some(activity => activity.sport === sport))
   const recoveryToday = useMemo(() => recoveryOn({ recoverySessions: state.recoverySessions }, today),
     [state.recoverySessions, today])
   const pendingRecovery = datedActivitiesOn(state, today, 'recovery').filter(kind =>
@@ -43,14 +44,6 @@ export function useHomeExtension(state, today, weekday, weekStart) {
     sport,
   }
 }
-
-// Keep the weekday-plan query in Extended too; Home only receives the rows to display.
-function datedSportsForHome(state, today, weekday, activitiesToday) {
-  return plannedSportsOnHome(state, weekday).filter(sport =>
-    !activitiesToday.some(activity => activity.sport === sport))
-}
-
-import { plannedSportsOn as plannedSportsOnHome } from '../lib/dated-activity-plan.js'
 
 export function HomeCalendarExtension({ state, today, activities, onDay }) {
   return <HomeCalendar state={state} today={today} activities={activities} onDay={onDay} />
