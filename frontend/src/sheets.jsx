@@ -126,13 +126,16 @@ import ShareWorkout from './components/ShareWorkout.jsx'
 import { streakInfo } from './lib/streak.js'
 import { streakWeeks } from './lib/streak-explain.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
-import { recoveryDays, recoveryOn, RECOVERY_ICON, RECOVERY_LABEL } from './lib/recovery-sessions.js'
-import { recoverySheet, RecoveryRow } from './components/RecoverySheet.jsx'
-import { activityDays, activitiesOn, SPORT_ICON, SPORT_LABEL } from './lib/activities.js'
-import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
+import { recoveryDays } from './lib/recovery-sessions.js'
+import { activityDays } from './lib/activities.js'
 import { datedActivitiesOn, plannedSportsOn } from './extended/lib/dated-activity-plan.js'
 import { scheduledWorkoutOf, completedScheduledWorkout } from './extended/lib/scheduled-workouts.js'
-import { DayAssign, DayNote, DatedActivityPlan, ScheduledWorkout } from './extended/sheets/ActivityPlanning.jsx'
+import {
+  DayNote, openDayAssignSheet, openDatedActivitySheet, openScheduledWorkoutSheet,
+} from './extended/sheets/ActivityPlanning.jsx'
+import { DayOverrideSchedule, DayOverrideActivityLog } from './extended/sheets/DayOverrideActivities.jsx'
+
+export const dayAssignSheet = openDayAssignSheet
 import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
@@ -3380,8 +3383,6 @@ function DayOverride({ iso, close }) {
   const st = useStore(s => s.S)
   const today = todayISO()
   const workouts = workoutsOn(st, iso)
-  const scheduled = scheduledWorkoutOf(st, iso)
-  const scheduledDone = completedScheduledWorkout(st, scheduled)
   const hasOvr = st.dayPlan[iso] !== undefined
   // A fulfilled pin (a coach session pinned here and since done) reads as no override, as it does
   // everywhere else — the row to clear the leftover entry stays.
@@ -3403,10 +3404,6 @@ function DayOverride({ iso, close }) {
   // A note on a day off (#261, lib/day-notes.js): offered on today and past days with nothing
   // logged, kept in view on any day that already has one. Quiet on purpose: a row, not a button.
   const note = dayNoteOf(st, iso)
-  const recs = recoveryOn(st, iso)
-  const acts = activitiesOn(st, iso)
-  const pendingSports = plannedSportsOn(st, iso).filter(sport => !acts.some(a => a.sport === sport))
-  const pendingRecovery = datedActivitiesOn(st, iso, 'recovery').filter(kind => !recs.some(r => r.kind === kind))
   const canNote = !!note || (canNoteDay(iso) && !workouts.length)
   // The coach week's sessions still to do come first, in slot order: picking one here pins it
   // to this day — the same per-date override, read back by queueNext (lib/queue.js). A session
@@ -3436,17 +3433,10 @@ function DayOverride({ iso, close }) {
       {missed && <Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button>}
       <Button variant={missed ? 'tinted' : 'primary'} icon="shuffle" onClick={logFreestyle}>{t('Log a freestyle workout')}</Button>
     </div>}
-    {(scheduled || iso >= today) && <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
-      {scheduled && <Row icon="dumbbell" title={scheduled.name} subtitle={exCount(scheduled.ex.length)}
-        accessory="chevron" value={scheduledDone ? t('Done') : undefined} onClick={() => scheduledWorkoutSheet(iso)} />}
-      {!scheduled && <Button variant="tinted" icon="plus" onClick={() => scheduledWorkoutSheet(iso)}>{t('Schedule a one-off workout')}</Button>}
-      {scheduled && !scheduledDone && iso === today && <Button icon="play" variant="tinted"
-        onClick={() => startScheduledWorkout(iso, close)}>{t('Start workout')}</Button>}
-      {iso >= today && <>
-        <Button variant="tinted" icon="figureRun" onClick={() => datedActivitySheet(iso, 'sport')}>{t('Schedule sport')}</Button>
-        <Button variant="tinted" icon="sparkles" onClick={() => datedActivitySheet(iso, 'recovery')}>{t('Schedule recovery')}</Button>
-      </>}
-    </div>}
+    <DayOverrideSchedule state={st} iso={iso} today={today} close={close}
+      onOpenScheduledWorkout={() => scheduledWorkoutSheet(iso)}
+      onStartScheduledWorkout={() => startScheduledWorkout(iso, close)}
+      onScheduleActivity={type => openDatedActivitySheet(iso, type)} />
     {workouts.length > 0 && <div className="list" style={{ marginBottom: 14 }}>
       {workouts.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { close(); workoutDetailSheet(w) }} />)}
     </div>}
@@ -3459,32 +3449,7 @@ function DayOverride({ iso, close }) {
         <Icon name={note ? 'pencil' : 'plus'} className="chev" />
       </div>
     </div>}
-    {/* Activities on this day (lib/activities.js): a run, a match. Logged by hand here too. */}
-    {(acts.length > 0 || pendingSports.length > 0 || iso <= todayISO()) && <div className="day-note day-recov" style={{ marginBottom: 14 }}>
-      {acts.map(a => <ActivityRow key={a.id} a={a} showDate={false} />)}
-      {pendingSports.map(sport => <Row key={sport} icon={SPORT_ICON[sport]} title={t(SPORT_LABEL[sport])}
-        subtitle={t(iso > todayISO() ? 'Planned sport' : 'Record completion')}
-        accessory={iso > todayISO() ? 'none' : 'chevron'}
-        onClick={iso > todayISO() ? undefined : () => { close(); activitySheet({ day: iso, sport }) }} />)}
-      {iso <= todayISO() && <div className="item act-row" {...tappable(() => { close(); activitySheet({ day: iso }) })}>
-        <span className="lrow-i act-i" aria-hidden="true"><Icon name="figureRun" /></span>
-        <div className="grow"><div className="tt">{t('Log an activity')}</div><div className="ss">{t('A run, a ride, a match')}</div></div>
-        <Icon name="plus" className="chev" />
-      </div>}
-    </div>}
-    {/* Recovery sessions on this day (lib/recovery-sessions.js), and a way to log one on a past day or today. */}
-    {(recs.length > 0 || pendingRecovery.length > 0 || iso <= today) && <div className="day-note day-recov" style={{ marginBottom: 14 }}>
-      {recs.map(r => <RecoveryRow key={r.id} r={r} showDate={false} />)}
-      {pendingRecovery.map(kind => <Row key={kind} icon={RECOVERY_ICON[kind]} title={t(RECOVERY_LABEL[kind])}
-        subtitle={t(iso > today ? 'Planned recovery' : 'Record completion')}
-        accessory={iso > today ? 'none' : 'chevron'}
-        onClick={iso > today ? undefined : () => { close(); recoverySheet({ day: iso, kind }) }} />)}
-      {iso <= today && <div className="item rec-row" {...tappable(() => { close(); recoverySheet({ day: iso }) })}>
-        <span className="lrow-i rec-i" aria-hidden="true"><Icon name="sparkles" /></span>
-        <div className="grow"><div className="tt">{t('Log recovery')}</div><div className="ss">{t('Sauna, ice bath, massage, mobility')}</div></div>
-        <Icon name="plus" className="chev" />
-      </div>}
-    </div>}
+    <DayOverrideActivityLog state={st} iso={iso} today={today} close={close} />
     {coach.length > 0 && <>
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
       <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
@@ -3498,13 +3463,13 @@ function DayOverride({ iso, close }) {
 }
 export const dayOverrideSheet = iso => ui().openSheet(close => <DayOverride iso={iso} close={close} />)
 
-const datedActivitySheet = (iso, type) => ui().openSheet(close => <DatedActivityPlan iso={iso} type={type} close={close} />)
-
-const scheduledWorkoutSheet = iso => ui().openSheet(close => <ScheduledWorkout iso={iso} close={close} />)
+const scheduledWorkoutSheet = iso => openScheduledWorkoutSheet(iso, {
+  openExerciseConfig: exConfigSheet,
+  openExercisePicker: exercisePicker,
+  openConfirm: confirmSheet,
+})
 
 export const dayNoteSheet = iso => ui().openSheet(close => <DayNote iso={iso} close={close} />)
-
-export const dayAssignSheet = day => ui().openSheet(close => <DayAssign day={day} close={close} />)
 
 /* ============================ workout detail ============================ */
 // Correcting when a saved session happened: typed in from another app, or logged on the wrong
