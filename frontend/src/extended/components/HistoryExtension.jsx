@@ -1,5 +1,6 @@
 import { t } from '../../lib/i18n.js'
 import { Button, SelectRow } from '../../components/ui.jsx'
+import Icon from '../../components/Icon.jsx'
 import { SPORTS, SPORT_LABEL } from '../../lib/activities.js'
 import { activitySheet, ActivityRow } from '../../components/ActivitySheet.jsx'
 import { recoverySheet, RecoveryRow } from '../../components/RecoverySheet.jsx'
@@ -10,7 +11,7 @@ export { historyRows }
 export function HistoryRecoveryAction({ visible }) {
   return visible && <button className="iconbtn" onClick={() => recoverySheet()}
     aria-label={t('Log recovery')} title={t('Log recovery')} style={{ marginInlineEnd: 8 }}>
-    <span aria-hidden="true">✦</span>
+    <Icon name="sparkles" />
   </button>
 }
 
