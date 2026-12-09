@@ -149,3 +149,62 @@ describe('Day sheet list in a coach week', () => {
     expect(lists(host)).toEqual([['US W1 D1', 'US W1 D2', 'Core', 'Rest / skip this day']])
   })
 })
+
+
+describe('Day sheet Extended sections', () => {
+  it('shows a dated workout and planned sport and recovery on a future day', () => {
+    const future = daysFromToday(1)
+    const weekday = new Date(future + 'T12:00:00').getDay()
+    setS({
+      queue: null,
+      sportPlan: { [weekday + ':run']: { on: true, _ts: 1 } },
+      datedActivityPlan: { [future + ':recovery:cold']: { on: true, _ts: 1 } },
+      scheduledWorkouts: { [future]: { id: 'sw1', name: 'Intervals', ex: [{ id: '0025' }], _ts: 1 } },
+    })
+    dayOverrideSheet(future)
+    const host = renderTop()
+    expect(host.textContent).toContain('Intervals')
+    expect(host.textContent).toContain('Run')
+    expect(host.textContent).toContain('Ice bath')
+    expect(host.textContent).toContain('Schedule sport')
+    expect(host.textContent).toContain('Schedule recovery')
+    expect(host.textContent).not.toContain('Log an activity')
+    expect(host.textContent).not.toContain('Log recovery')
+  })
+
+  it('shows logged activities and recovery alongside the quick-log actions today', () => {
+    const today = todayISO()
+    setS({
+      queue: null,
+      activities: { a1: { d: today, sport: 'run', min: 25, src: 'manual', _ts: 1 } },
+      recoverySessions: { r1: { d: today, kind: 'sauna', min: 15, _ts: 1 } },
+    })
+    dayOverrideSheet(today)
+    const host = renderTop()
+    expect(host.querySelector('[data-activity="a1"]')).toBeTruthy()
+    expect(host.textContent).toContain('Sauna')
+    expect(host.textContent).toContain('Log an activity')
+    expect(host.textContent).toContain('Log recovery')
+  })
+
+  it('opens the scheduled-workout editor with its core exercise picker injected', () => {
+    const future = daysFromToday(1)
+    setS({ queue: null })
+    dayOverrideSheet(future)
+    const dayHost = renderTop()
+    const schedule = [...dayHost.querySelectorAll('button')].find(b => b.textContent.trim() === 'Schedule a one-off workout')
+    act(() => schedule.click())
+    expect(useUI.getState().sheets).toHaveLength(2)
+
+    const editor = useUI.getState().sheets.at(-1)
+    const editorHost = document.createElement('div')
+    document.body.appendChild(editorHost)
+    const root = createRoot(editorHost)
+    mounted.push(root)
+    act(() => root.render(editor.render(() => useUI.getState().closeSheet(editor.id))))
+    const add = [...editorHost.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add exercise')
+    expect(add).toBeTruthy()
+    act(() => add.click())
+    expect(useUI.getState().sheets).toHaveLength(3)
+  })
+})
